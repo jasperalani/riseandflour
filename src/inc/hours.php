@@ -138,6 +138,69 @@ function rise_and_flour_hours_exceptions() {
 }
 
 /**
+ * Holiday hours: one-off times on particular dates (Christmas, bank
+ * holidays) from Site Details → Hours, soonest first. Days already past are
+ * dropped, so the notice shrinks day by day and is empty once the last date
+ * is over — and before the "Show from" date, when one is set.
+ *
+ * @return array[] [ [ 'day' => 'Thu 24 Dec', 'name' => 'Christmas Eve', 'time' => 'Closed' ] ]
+ */
+function rise_and_flour_holiday_hours() {
+	static $cache = null;
+	if ( null !== $cache ) {
+		return $cache;
+	}
+	$cache = array();
+
+	$rows = function_exists( 'get_field' ) ? get_field( 'holiday_days', 'option' ) : null;
+	if ( ! $rows ) {
+		return $cache;
+	}
+
+	$tz    = wp_timezone();
+	$today = ( new DateTimeImmutable( 'now', $tz ) )->format( 'Y-m-d' );
+	$from  = (string) rise_and_flour_option( 'holiday_show_from', '' );
+	if ( $from && $today < $from ) {
+		return $cache;
+	}
+
+	$days = array();
+	foreach ( (array) $rows as $row ) {
+		$value = is_array( $row ) ? (string) ( $row['date'] ?? '' ) : '';
+		$date  = $value ? date_create_immutable( $value, $tz ) : false;
+		if ( ! $date || $date->format( 'Y-m-d' ) < $today ) {
+			continue;
+		}
+		$closed = ! empty( $row['closed'] );
+		$opens  = substr( (string) ( $row['opens'] ?? '' ), 0, 5 );
+		$closes = substr( (string) ( $row['closes'] ?? '' ), 0, 5 );
+		if ( ! $closed && ( ! $opens || ! $closes ) ) {
+			continue;
+		}
+		$days[ $date->format( 'Y-m-d' ) ] = array(
+			'day'  => wp_date( 'D j M', $date->getTimestamp(), $tz ),
+			'name' => trim( (string) ( $row['name'] ?? '' ) ),
+			'time' => $closed
+				? __( 'Closed', 'rise-and-flour' )
+				: rise_and_flour_clock( $opens ) . ' – ' . rise_and_flour_clock( $closes ),
+		);
+	}
+
+	ksort( $days );
+	$cache = array_values( $days );
+	return $cache;
+}
+
+/**
+ * Heading for the holiday hours notice.
+ *
+ * @return string
+ */
+function rise_and_flour_holiday_title() {
+	return (string) rise_and_flour_option( 'holiday_title', __( 'Christmas opening hours', 'rise-and-flour' ) );
+}
+
+/**
  * One row as a sentence: "Monday – Friday, 8:30am – 3pm".
  *
  * @param array $row Normalised row.

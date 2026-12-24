@@ -96,8 +96,8 @@ function rise_and_flour_footer_legal( $links ) {
 				<p class="site-footer__text"><?php echo wp_kses( $rise_and_flour_hours, array( 'br' => array() ) ); ?></p>
 			</div>
 			<div>
-				<p class="site-footer__label"><?php esc_html_e( 'Say hello', 'rise-and-flour' ); ?></p>
-				<p class="site-footer__text"><?php echo esc_html( $rise_and_flour_email ); ?><br><?php echo esc_html( $rise_and_flour_phone ); ?></p>
+				<p class="site-footer__text"><a style="color:inherit" href="<?php echo esc_url( 'mailto:' . sanitize_email( $rise_and_flour_email ) ); ?>"><?php echo esc_html( $rise_and_flour_email ); ?></a><br><a style="color:inherit" href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $rise_and_flour_phone ) ); ?>"><?php echo esc_html( $rise_and_flour_phone ); ?></a></p>
+				
 			</div>
 		</div>
 

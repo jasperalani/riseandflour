@@ -1315,6 +1315,15 @@ function rise_and_flour_register_fields() {
 					'type'         => 'text',
 					'instructions' => __( 'Italic line — under the rows in the frame, beside them in the band. Leave empty to describe the further hours groups from Site Details automatically, e.g. "Cooked food served until 2:30pm, Sundays 2pm." The panel lists every group in full instead.', 'rise-and-flour' ),
 				),
+				array(
+					'key'           => 'field_rf_hrs_show_holiday',
+					'label'         => __( 'Show holiday hours', 'rise-and-flour' ),
+					'name'          => 'show_holiday',
+					'type'          => 'true_false',
+					'instructions'  => __( 'A strip at the top of the block with the Christmas or bank-holiday hours. Set the dates under Site Details → Hours → Holiday hours; the strip only appears while there are dates still to come.', 'rise-and-flour' ),
+					'default_value' => 1,
+					'ui'            => 1,
+				),
 				rise_and_flour_spacing_field( 'field_rf_hrs_spacing' ),
 			),
 			'location' => array(

@@ -239,3 +239,26 @@ require get_template_directory() . '/inc/hours.php';
 require get_template_directory() . '/inc/menu-import.php';
 require get_template_directory() . '/inc/events.php';
 require get_template_directory() . '/inc/contact.php';
+
+
+/**
+ * Google Analytics 4.
+ *
+ * Skipped for logged-in users so our own visits stay out of the numbers.
+ */
+function rise_and_flour_analytics() {
+	if ( is_user_logged_in() ) {
+		return;
+	}
+	?>
+	<script async src="https://www.googletagmanager.com/gtag/js?id=G-2D646WJ4M6"></script>
+	<script>
+		window.dataLayer = window.dataLayer || [];
+		function gtag(){ dataLayer.push(arguments); }
+		gtag('js', new Date());
+		gtag('config', 'G-2D646WJ4M6');
+		document.addEventListener('click', function (e) { var a = e.target.closest('a[href^="tel:"], a[href^="mailto:"]'); if (a) { gtag('event', a.href.indexOf('tel:') === 0 ? 'phone_tap' : 'email_tap'); } });
+	</script>
+	<?php
+}
+add_action( 'wp_head', 'rise_and_flour_analytics', 1 );

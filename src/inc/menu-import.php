@@ -978,8 +978,11 @@ function rise_and_flour_menu_import_diff( $old, $new ) {
 /**
  * Ask Claude to read the PDF into the Menu block's structure.
  *
- * Uses a forced tool call so the answer comes back as validated JSON in
- * exactly the shape the block needs — no free-text parsing.
+ * Uses structured outputs (output_config.format) so the answer comes back
+ * as JSON validated against the schema, in exactly the shape the block
+ * needs — no free-text parsing. (Newer models reject the forced tool call
+ * this used to rely on.) Every field is required, so Claude sends "" or []
+ * for anything the PDF doesn't have.
  *
  * @param string $pdf     Raw PDF bytes.
  * @param array  $current The menu currently on the site, for reference.
@@ -992,9 +995,10 @@ function rise_and_flour_menu_import_ask_claude( $pdf, $current ) {
 	}
 
 	$item_schema = array(
-		'type'       => 'object',
-		'required'   => array( 'name' ),
-		'properties' => array(
+		'type'                 => 'object',
+		'required'             => array( 'name', 'price', 'vegetarian', 'description', 'extras', 'note' ),
+		'additionalProperties' => false,
+		'properties'           => array(
 			'name'        => array(
 				'type'        => 'string',
 				'description' => 'Dish name exactly as printed, without any (V) marker.',
@@ -1022,59 +1026,58 @@ function rise_and_flour_menu_import_ask_claude( $pdf, $current ) {
 		),
 	);
 
-	$tool = array(
-		'name'         => 'save_menu',
-		'description'  => 'Record the café menu read from the PDF.',
-		'input_schema' => array(
-			'type'       => 'object',
-			'required'   => array( 'sections' ),
-			'properties' => array(
-				'sections'      => array(
-					'type'  => 'array',
-					'items' => array(
-						'type'       => 'object',
-						'required'   => array( 'title', 'items' ),
-						'properties' => array(
-							'title' => array(
-								'type'        => 'string',
-								'description' => 'Section heading as printed, in sentence case, e.g. "Served all day".',
-							),
-							'note'  => array(
-								'type'        => 'string',
-								'description' => 'Optional line under the section heading.',
-							),
-							'items' => array(
-								'type'  => 'array',
-								'items' => $item_schema,
-							),
+	$schema = array(
+		'type'                 => 'object',
+		'required'             => array( 'sections', 'hours_heading', 'hours_groups', 'notes' ),
+		'additionalProperties' => false,
+		'properties'           => array(
+			'sections'      => array(
+				'type'  => 'array',
+				'items' => array(
+					'type'                 => 'object',
+					'required'             => array( 'title', 'note', 'items' ),
+					'additionalProperties' => false,
+					'properties'           => array(
+						'title' => array(
+							'type'        => 'string',
+							'description' => 'Section heading as printed, in sentence case, e.g. "Served all day".',
+						),
+						'note'  => array(
+							'type'        => 'string',
+							'description' => 'Optional line under the section heading.',
+						),
+						'items' => array(
+							'type'  => 'array',
+							'items' => $item_schema,
 						),
 					),
 				),
-				'hours_heading' => array(
-					'type'        => 'string',
-					'description' => 'Heading of the opening-hours panel if there is one, e.g. "Hours".',
-				),
-				'hours_groups'  => array(
-					'type'        => 'array',
-					'description' => 'Opening hours, grouped as printed, e.g. one group "Café open" and one "Cooked food served". Empty if the PDF has no hours.',
-					'items'       => array(
-						'type'       => 'object',
-						'required'   => array( 'lines' ),
-						'properties' => array(
-							'label' => array( 'type' => 'string' ),
-							'lines' => array(
-								'type'        => 'array',
-								'items'       => array( 'type' => 'string' ),
-								'description' => 'One line per range, tidied to the form "Mon – Fri, 8:30am – 3pm".',
-							),
+			),
+			'hours_heading' => array(
+				'type'        => 'string',
+				'description' => 'Heading of the opening-hours panel if there is one, e.g. "Hours".',
+			),
+			'hours_groups'  => array(
+				'type'        => 'array',
+				'description' => 'Opening hours, grouped as printed, e.g. one group "Café open" and one "Cooked food served". Empty if the PDF has no hours.',
+				'items'       => array(
+					'type'                 => 'object',
+					'required'             => array( 'label', 'lines' ),
+					'additionalProperties' => false,
+					'properties'           => array(
+						'label' => array( 'type' => 'string' ),
+						'lines' => array(
+							'type'        => 'array',
+							'items'       => array( 'type' => 'string' ),
+							'description' => 'One line per range, tidied to the form "Mon – Fri, 8:30am – 3pm".',
 						),
 					),
 				),
-				'notes'         => array(
-					'type'        => 'array',
-					'items'       => array( 'type' => 'string' ),
-					'description' => 'Closing lines such as "Eat in or takeaway" or "Please ask for today\'s specials". Not the address or phone number.',
-				),
+			),
+			'notes'         => array(
+				'type'        => 'array',
+				'items'       => array( 'type' => 'string' ),
+				'description' => 'Closing lines such as "Eat in or takeaway" or "Please ask for today\'s specials". Not the address or phone number.',
 			),
 		),
 	);
@@ -1082,7 +1085,7 @@ function rise_and_flour_menu_import_ask_claude( $pdf, $current ) {
 	$instructions = implode(
 		"\n",
 		array(
-			'Read this café menu PDF and record it with the save_menu tool.',
+			'Read this café menu PDF and record it in the JSON format given.',
 			'Rules:',
 			'- Transcribe what is printed. Do not invent dishes, prices or wording, and do not reword descriptions.',
 			'- Keep the printed order of sections and dishes (read columns top to bottom, left column before right).',
@@ -1098,15 +1101,18 @@ function rise_and_flour_menu_import_ask_claude( $pdf, $current ) {
 	);
 
 	$body = array(
-		'model'       => rise_and_flour_menu_import_model(),
-		'max_tokens'  => 8000,
-		'system'      => 'You transcribe café menus from PDFs into structured data for the Rise & Flour website. Be exact and complete; every dish on the PDF must appear once.',
-		'tools'       => array( $tool ),
-		'tool_choice' => array(
-			'type' => 'tool',
-			'name' => 'save_menu',
+		'model'         => rise_and_flour_menu_import_model(),
+		// Room for the model's thinking as well as the menu JSON; newer
+		// models always think, and that counts against this limit.
+		'max_tokens'    => 16000,
+		'system'        => 'You transcribe café menus from PDFs into structured data for the Rise & Flour website. Be exact and complete; every dish on the PDF must appear once.',
+		'output_config' => array(
+			'format' => array(
+				'type'   => 'json_schema',
+				'schema' => $schema,
+			),
 		),
-		'messages'    => array(
+		'messages'      => array(
 			array(
 				'role'    => 'user',
 				'content' => array(
@@ -1152,10 +1158,20 @@ function rise_and_flour_menu_import_ask_claude( $pdf, $current ) {
 		return new WP_Error( 'rf_menu_api', sprintf( /* translators: 1: HTTP code, 2: message. */ __( 'The Anthropic API returned %1$d: %2$s', 'rise-and-flour' ), $code, $detail ) );
 	}
 
+	$stop = (string) ( $json['stop_reason'] ?? '' );
+	if ( 'refusal' === $stop ) {
+		return new WP_Error( 'rf_menu_refused', __( 'Claude declined to read that PDF. Try again, or check it is the café menu.', 'rise-and-flour' ) );
+	}
+	if ( 'max_tokens' === $stop ) {
+		return new WP_Error( 'rf_menu_truncated', __( 'Claude’s answer was cut off before the whole menu was read. Try again; if it keeps happening, the menu may be too long for one go.', 'rise-and-flour' ) );
+	}
+
+	// The JSON arrives as the reply's text block; any thinking blocks
+	// before it are skipped.
 	$input = null;
 	foreach ( (array) ( $json['content'] ?? array() ) as $part ) {
-		if ( isset( $part['type'] ) && 'tool_use' === $part['type'] && isset( $part['input'] ) ) {
-			$input = $part['input'];
+		if ( isset( $part['type'], $part['text'] ) && 'text' === $part['type'] ) {
+			$input = json_decode( (string) $part['text'], true );
 			break;
 		}
 	}

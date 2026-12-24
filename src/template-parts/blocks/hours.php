@@ -16,7 +16,10 @@
  * the further hours groups from Site Details as sentences ("Cooked food
  * served until 2:30pm, Sundays 2pm.").
  *
- * ACF fields: style · heading · tag · note
+ * Every style can carry a holiday strip on top: the dated Christmas or
+ * bank-holiday hours from Site Details, until the last date has passed.
+ *
+ * ACF fields: style · heading · tag · note · show_holiday
  *
  * @package Rise_&_Flour
  *
@@ -30,6 +33,7 @@ $rf = wp_parse_args(
 		'heading' => '',
 		'tag'     => 'h2',
 		'note'    => '',
+		'holiday' => true,
 		'classes' => '',
 		'anchor'  => '',
 	)
@@ -45,9 +49,10 @@ if ( '' === $rf_heading ) {
 	$rf_heading = 'framed' === $rf_style ? __( 'Opening hours', 'rise-and-flour' ) : __( 'Hours', 'rise-and-flour' );
 }
 
-$rf_groups = rise_and_flour_hours_groups();
-$rf_pairs  = rise_and_flour_hours_pairs( 0 );
-$rf_notes  = '' !== $rf['note'] ? array( $rf['note'] ) : rise_and_flour_hours_extra_sentences();
+$rf_groups  = rise_and_flour_hours_groups();
+$rf_pairs   = rise_and_flour_hours_pairs( 0 );
+$rf_notes   = '' !== $rf['note'] ? array( $rf['note'] ) : rise_and_flour_hours_extra_sentences();
+$rf_holiday = $rf['holiday'] ? rise_and_flour_holiday_hours() : array();
 
 if ( ! $rf_pairs && ! $rf_groups ) {
 	return;
@@ -66,6 +71,25 @@ if ( $rf['classes'] ) {
 	class="<?php echo esc_attr( implode( ' ', $rf_classes ) ); ?>"
 	<?php echo $rf['anchor'] ? 'id="' . esc_attr( $rf['anchor'] ) . '"' : ''; ?>
 >
+	<?php if ( $rf_holiday ) : ?>
+		<div class="block-hours__holiday">
+			<div class="block-hours__holiday-inner">
+				<p class="eyebrow block-hours__holiday-title"><?php echo esc_html( rise_and_flour_holiday_title() ); ?></p>
+				<dl class="block-hours__holiday-days">
+					<?php foreach ( $rf_holiday as $rf_day ) : ?>
+						<div class="block-hours__holiday-day">
+							<dt><?php echo esc_html( $rf_day['day'] ); ?></dt>
+							<?php if ( $rf_day['name'] ) : ?>
+								<dd class="block-hours__holiday-name"><?php echo esc_html( $rf_day['name'] ); ?></dd>
+							<?php endif; ?>
+							<dd class="block-hours__holiday-time"><?php echo esc_html( $rf_day['time'] ); ?></dd>
+						</div>
+					<?php endforeach; ?>
+				</dl>
+			</div>
+		</div>
+	<?php endif; ?>
+
 	<div class="block-hours__inner">
 
 	<?php if ( 'panel' === $rf_style ) : ?>
