@@ -18,8 +18,10 @@
  *
  * Every style can carry a holiday strip on top: the dated Christmas or
  * bank-holiday hours from Site Details, until the last date has passed.
+ * With holiday_only the strip is the whole block (its title takes the
+ * heading tag) while dates remain; after that the regular hours return.
  *
- * ACF fields: style · heading · tag · note · show_holiday
+ * ACF fields: style · heading · tag · note · show_holiday · holiday_only
  *
  * @package Rise_&_Flour
  *
@@ -33,8 +35,9 @@ $rf = wp_parse_args(
 		'heading' => '',
 		'tag'     => 'h2',
 		'note'    => '',
-		'holiday' => true,
-		'classes' => '',
+		'holiday'      => true,
+		'holiday_only' => false,
+		'classes'      => '',
 		'anchor'  => '',
 	)
 );
@@ -53,14 +56,21 @@ $rf_groups  = rise_and_flour_hours_groups();
 $rf_pairs   = rise_and_flour_hours_pairs( 0 );
 $rf_notes   = '' !== $rf['note'] ? array( $rf['note'] ) : rise_and_flour_hours_extra_sentences();
 $rf_holiday = $rf['holiday'] ? rise_and_flour_holiday_hours() : array();
+// Only while there are holiday dates to show, so the block never empties.
+$rf_holiday_only = $rf['holiday_only'] && $rf_holiday;
+// As the block's only heading, the strip title takes the heading tag.
+$rf_title_tag = $rf_holiday_only ? $rf_tag : 'p';
 
-if ( ! $rf_pairs && ! $rf_groups ) {
+if ( ! $rf_holiday_only && ! $rf_pairs && ! $rf_groups ) {
 	return;
 }
 
 $rf_classes = array( 'block-hours', 'block-hours--' . ( $rf_band ? 'band' : $rf_style ) );
 if ( 'band-wrap' === $rf_style ) {
 	$rf_classes[] = 'block-hours--band-wrap';
+}
+if ( $rf_holiday_only ) {
+	$rf_classes[] = 'block-hours--holiday-only';
 }
 if ( $rf['classes'] ) {
 	$rf_classes[] = $rf['classes'];
@@ -74,7 +84,7 @@ if ( $rf['classes'] ) {
 	<?php if ( $rf_holiday ) : ?>
 		<div class="block-hours__holiday">
 			<div class="block-hours__holiday-inner">
-				<p class="eyebrow block-hours__holiday-title"><?php echo esc_html( rise_and_flour_holiday_title() ); ?></p>
+				<<?php echo esc_attr( $rf_title_tag ); ?> class="eyebrow block-hours__holiday-title"><?php echo esc_html( rise_and_flour_holiday_title() ); ?></<?php echo esc_attr( $rf_title_tag ); ?>>
 				<dl class="block-hours__holiday-days">
 					<?php foreach ( $rf_holiday as $rf_day ) : ?>
 						<div class="block-hours__holiday-day">
@@ -90,6 +100,7 @@ if ( $rf['classes'] ) {
 		</div>
 	<?php endif; ?>
 
+	<?php if ( ! $rf_holiday_only ) : ?>
 	<div class="block-hours__inner">
 
 	<?php if ( 'panel' === $rf_style ) : ?>
@@ -164,4 +175,5 @@ if ( $rf['classes'] ) {
 	<?php endif; ?>
 
 	</div>
+	<?php endif; ?>
 </section>

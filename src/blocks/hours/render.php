@@ -15,12 +15,13 @@ get_template_part(
 	'template-parts/blocks/hours',
 	null,
 	array(
-		'heading' => get_field( 'heading' ),
-		'tag'     => get_field( 'tag' ) ? get_field( 'tag' ) : 'h2',
-		'note'    => get_field( 'note' ),
-		'style'   => get_field( 'style' ) ? get_field( 'style' ) : 'framed',
-		'holiday' => $rf_show_holiday,
-		'classes' => rise_and_flour_block_classes( $block ),
-		'anchor'  => rise_and_flour_block_anchor( $block ),
+		'heading'      => get_field( 'heading' ),
+		'tag'          => get_field( 'tag' ) ? get_field( 'tag' ) : 'h2',
+		'note'         => get_field( 'note' ),
+		'style'        => get_field( 'style' ) ? get_field( 'style' ) : 'framed',
+		'holiday'      => $rf_show_holiday,
+		'holiday_only' => (bool) get_field( 'holiday_only' ),
+		'classes'      => rise_and_flour_block_classes( $block ),
+		'anchor'       => rise_and_flour_block_anchor( $block ),
 	)
 );

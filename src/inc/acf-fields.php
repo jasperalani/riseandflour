@@ -1324,6 +1324,16 @@ function rise_and_flour_register_fields() {
 					'default_value' => 1,
 					'ui'            => 1,
 				),
+				array(
+					'key'               => 'field_rf_hrs_holiday_only',
+					'label'             => __( 'Holiday hours only', 'rise-and-flour' ),
+					'name'              => 'holiday_only',
+					'type'              => 'true_false',
+					'instructions'      => __( 'Hide the regular opening hours and show just the holiday strip. Once the last holiday date has passed, the block shows the regular hours again.', 'rise-and-flour' ),
+					'default_value'     => 0,
+					'ui'                => 1,
+					'conditional_logic' => array( array( array( 'field' => 'field_rf_hrs_show_holiday', 'operator' => '==', 'value' => '1' ) ) ),
+				),
 				rise_and_flour_spacing_field( 'field_rf_hrs_spacing' ),
 			),
 			'location' => array(

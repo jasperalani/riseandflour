@@ -3740,6 +3740,13 @@ body.admin-bar .site-header.is-floating {
   padding-inline: 40px;
 }
 
+.block-hours--holiday-only.block-hours--band-wrap .block-hours__holiday, .block-hours--holiday-only.block-hours--panel .block-hours__holiday {
+  border-radius: var(--radius-sm);
+}
+.block-hours--holiday-only.block-hours--framed .block-hours__holiday {
+  margin-bottom: 0;
+}
+
 @media (max-width: 1024px) {
   .block-hours--band .block-hours__holiday {
     margin-inline: -32px;

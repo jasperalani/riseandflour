@@ -301,6 +301,15 @@
   .block-hours__holiday-inner { padding-inline: 40px; }
 }
 
+// Holiday hours only: the strip is the whole block, so in the boxed styles
+// it takes all four corners and drops the gap left above the frame.
+.block-hours--holiday-only {
+  &.block-hours--band-wrap .block-hours__holiday,
+  &.block-hours--panel .block-hours__holiday { border-radius: var(--radius-sm); }
+
+  &.block-hours--framed .block-hours__holiday { margin-bottom: 0; }
+}
+
 // On narrower screens the band section keeps the page padding (32px, then
 // 20px), so the strip is pulled back out to the band's edges and its
 // content padded in line with the band's own (section + inner padding).
