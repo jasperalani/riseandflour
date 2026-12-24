@@ -301,8 +301,12 @@
   .block-hours__holiday-inner { padding-inline: 40px; }
 }
 
+// On narrower screens the band section keeps the page padding (32px, then
+// 20px), so the strip is pulled back out to the band's edges and its
+// content padded in line with the band's own (section + inner padding).
 @include tablet {
-  .block-hours--band .block-hours__holiday-inner { padding-inline: 32px; }
+  .block-hours--band .block-hours__holiday { margin-inline: -32px; }
+  .block-hours--band .block-hours__holiday-inner { padding-inline: 64px; }
   .block-hours--band-wrap .block-hours__holiday-inner { padding-inline: 40px; }
   .block-hours--panel .block-hours__holiday-inner { padding-inline: 56px; }
   .block-hours--framed .block-hours__holiday-inner { padding-inline: 32px; }
@@ -310,7 +314,8 @@
 
 @include mobile {
   .block-hours__holiday-inner { padding-block: 24px 26px; }
-  .block-hours--band .block-hours__holiday-inner { padding-inline: 20px; }
+  .block-hours--band .block-hours__holiday { margin-inline: -20px; }
+  .block-hours--band .block-hours__holiday-inner { padding-inline: 40px; }
   .block-hours--band-wrap .block-hours__holiday-inner { padding-inline: 24px; }
   .block-hours--panel .block-hours__holiday-inner { padding-inline: 28px; }
   .block-hours--framed .block-hours__holiday-inner { padding-inline: 24px; }

@@ -3741,8 +3741,11 @@ body.admin-bar .site-header.is-floating {
 }
 
 @media (max-width: 1024px) {
+  .block-hours--band .block-hours__holiday {
+    margin-inline: -32px;
+  }
   .block-hours--band .block-hours__holiday-inner {
-    padding-inline: 32px;
+    padding-inline: 64px;
   }
   .block-hours--band-wrap .block-hours__holiday-inner {
     padding-inline: 40px;
@@ -3758,8 +3761,11 @@ body.admin-bar .site-header.is-floating {
   .block-hours__holiday-inner {
     padding-block: 24px 26px;
   }
+  .block-hours--band .block-hours__holiday {
+    margin-inline: -20px;
+  }
   .block-hours--band .block-hours__holiday-inner {
-    padding-inline: 20px;
+    padding-inline: 40px;
   }
   .block-hours--band-wrap .block-hours__holiday-inner {
     padding-inline: 24px;
